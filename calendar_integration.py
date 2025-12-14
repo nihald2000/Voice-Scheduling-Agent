@@ -31,6 +31,15 @@ def get_credentials():
     
     # Option 2: Try to load from environment variable (base64 encoded)
     credentials_base64 = os.getenv('GOOGLE_CREDENTIALS_BASE64')
+    
+    # Fallback: Check GOOGLE_APPLICATION_CREDENTIALS in case user used that name for the secret
+    if not credentials_base64:
+        credentials_base64 = os.getenv('GOOGLE_APPLICATION_CREDENTIALS')
+        # Only use it if it looks like a base64 string (not a file path)
+        if credentials_base64 and os.path.exists(credentials_base64):
+            # It's a file path, ignore it here and let it be handled or fail
+            credentials_base64 = None
+
     if credentials_base64:
         print("🔐 Loading credentials from GOOGLE_CREDENTIALS_BASE64 secret")
         try:
