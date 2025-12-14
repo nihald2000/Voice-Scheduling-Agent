@@ -404,7 +404,14 @@ if __name__ == "__main__":
     # Show configuration
     print("\n🔧 Configuration:")
     print(f"   Agent ID: {'✅ Set' if os.getenv('ELEVENLABS_AGENT_ID') else '❌ Not set'}")
-    print(f"   Google Credentials: {'✅ Found' if os.path.exists('credentials.json') or os.getenv('GOOGLE_CREDENTIALS_BASE64') else '❌ Not found'}")
+    
+    # Check for credentials in all supported locations
+    creds_found = (
+        os.path.exists('credentials.json') or 
+        os.getenv('GOOGLE_CREDENTIALS_BASE64') or 
+        os.getenv('GOOGLE_APPLICATION_CREDENTIALS')
+    )
+    print(f"   Google Credentials: {'✅ Found' if creds_found else '❌ Not found'}")
     
     print("\n" + "=" * 60)
     print("🌐 Server starting...")
