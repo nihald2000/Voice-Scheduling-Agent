@@ -16,56 +16,79 @@ calendar_service = None
 
 def get_credentials():
     """
-    Get Google Calendar credentials from either:
-    1. credentials.json file (local development)
-    2. GOOGLE_CREDENTIALS_BASE64 environment variable (HuggingFace Spaces)
+    Get Google Calendar credentials from various sources with robust fallback:
+    1. credentials.json file
+    2. GOOGLE_CREDENTIALS_BASE64
+    3. GOOGLE_CREDENTIALS_JSON
+    4. GOOGLE_APPLICATION_CREDENTIALS (Path, JSON, or Base64)
     """
     
-    # Option 1: Try to load from file
+    # helper to load from dict
+    def load_from_dict(info):
+        try:
+            return service_account.Credentials.from_service_account_info(
+                info, scopes=SCOPES
+            )
+        except Exception as e:
+            print(f"❌ Error creating credentials from dict: {e}")
+            return None
+
+    # 1. Try local file
     if os.path.exists(SERVICE_ACCOUNT_FILE):
         print(f"📄 Loading credentials from {SERVICE_ACCOUNT_FILE}")
         return service_account.Credentials.from_service_account_file(
-            SERVICE_ACCOUNT_FILE,
-            scopes=SCOPES
+            SERVICE_ACCOUNT_FILE, scopes=SCOPES
         )
+
+    # 2. Collect potential environment variables
+    sources = [
+        ('GOOGLE_CREDENTIALS_BASE64', os.getenv('GOOGLE_CREDENTIALS_BASE64')),
+        ('GOOGLE_CREDENTIALS_JSON', os.getenv('GOOGLE_CREDENTIALS_JSON')),
+        ('GOOGLE_APPLICATION_CREDENTIALS', os.getenv('GOOGLE_APPLICATION_CREDENTIALS')),
+    ]
     
-    # Option 2: Try to load from environment variable (base64 encoded)
-    credentials_base64 = os.getenv('GOOGLE_CREDENTIALS_BASE64')
-    if credentials_base64:
-        print("🔐 Loading credentials from GOOGLE_CREDENTIALS_BASE64 secret")
-        try:
-            # Decode base64
-            credentials_json = base64.b64decode(credentials_base64).decode('utf-8')
-            credentials_dict = json.loads(credentials_json)
+    for var_name, content in sources:
+        if not content:
+            continue
             
-            # Create credentials from dict
-            return service_account.Credentials.from_service_account_info(
-                credentials_dict,
-                scopes=SCOPES
-            )
-        except Exception as e:
-            print(f"❌ Error decoding base64 credentials: {str(e)}")
-            return None
-    
-    # Option 3: Try to load from JSON string directly
-    credentials_json = os.getenv('GOOGLE_CREDENTIALS_JSON')
-    if credentials_json:
-        print("🔐 Loading credentials from GOOGLE_CREDENTIALS_JSON secret")
-        try:
-            credentials_dict = json.loads(credentials_json)
-            return service_account.Credentials.from_service_account_info(
-                credentials_dict,
-                scopes=SCOPES
-            )
-        except Exception as e:
-            print(f"❌ Error parsing JSON credentials: {str(e)}")
-            return None
-    
-    print("❌ No credentials found!")
-    print("Please either:")
-    print("  1. Place credentials.json in the project root, OR")
-    print("  2. Set GOOGLE_CREDENTIALS_BASE64 environment variable, OR")
-    print("  3. Set GOOGLE_CREDENTIALS_JSON environment variable")
+        print(f"🔍 Checking {var_name}...")
+        
+        # A. Check if it's a raw JSON string
+        if content.strip().startswith('{'):
+            print("   Type: JSON String")
+            try:
+                creds_dict = json.loads(content)
+                return load_from_dict(creds_dict)
+            except Exception as e:
+                print(f"   ❌ Invalid JSON in {var_name}: {e}")
+                
+        # B. Check if it's a file path
+        elif os.path.exists(content):
+            print(f"   Type: File Path -> {content}")
+            try:
+                return service_account.Credentials.from_service_account_file(
+                    content, scopes=SCOPES
+                )
+            except Exception as e:
+                print(f"   ❌ Error loading file from {var_name}: {e}")
+                
+        # C. Try Base64 decode
+        else:
+            print("   Type: Potential Base64")
+            try:
+                # Validate if it looks like base64 (no spaces, length multiple of 4 roughly)
+                # Just try to decode
+                decoded = base64.b64decode(content).decode('utf-8')
+                if decoded.strip().startswith('{'):
+                    print("   ✅ Successfully decoded Base64 to JSON")
+                    creds_dict = json.loads(decoded)
+                    return load_from_dict(creds_dict)
+                else:
+                    print("   ⚠️ Decoded content is not JSON (skipping)")
+            except Exception as e:
+                print(f"   ❌ Failed to process as Base64/Path/JSON: {e}")
+
+    print("❌ No valid credentials found in files or environment variables!")
     return None
 
 
