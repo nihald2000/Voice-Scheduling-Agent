@@ -179,13 +179,13 @@ def create_gradio_interface():
     # Get agent ID from environment
     agent_id = os.getenv("ELEVENLABS_AGENT_ID", "")
     
-    with gr.Blocks(
-        theme=gr.themes.Soft(
-            primary_hue="indigo",
-            neutral_hue="slate",
-        ),
-        title="Voice Scheduling Agent",
-        css="""
+    # Define theme and css separately to avoid constructor warning in Gradio > 5.x
+    theme = gr.themes.Soft(
+        primary_hue="indigo",
+        neutral_hue="slate",
+    )
+    
+    css = """
         /* Modern Dark Theme Command Center */
         .gradio-container {
             background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
@@ -288,8 +288,12 @@ def create_gradio_interface():
         }
         
         footer { visibility: hidden; }
-        """
-    ) as demo:
+    """
+
+    with gr.Blocks(title="Voice Scheduling Agent") as demo:
+        # Manually assign theme and css to avoid constructor warning
+        demo.theme = theme
+        demo.css = css
         
         with gr.Column(elem_classes=["header-container"]):
             gr.Markdown(
@@ -412,12 +416,7 @@ if __name__ == "__main__":
         os.getenv('GOOGLE_APPLICATION_CREDENTIALS')
     )
     print(f"   Google Credentials: {'✅ Found' if creds_found else '❌ Not found'}")
-    
-    print("\n" + "=" * 60)
-    print("🌐 Server starting...")
-    print("   Local: http://localhost:7860")
-    print("   Webhook: http://localhost:7860/webhook")
-    print("=" * 60 + "\n")
+
     
     # Run the server
     uvicorn.run(app, host="127.0.0.1", port=7860)
