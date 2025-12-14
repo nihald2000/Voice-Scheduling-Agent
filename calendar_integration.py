@@ -35,7 +35,7 @@ def get_credentials():
 
     # 1. Try local file
     if os.path.exists(SERVICE_ACCOUNT_FILE):
-        print(f"📄 Loading credentials from {SERVICE_ACCOUNT_FILE}")
+        print(f"Loading credentials from {SERVICE_ACCOUNT_FILE}")
         return service_account.Credentials.from_service_account_file(
             SERVICE_ACCOUNT_FILE, scopes=SCOPES
         )
@@ -51,7 +51,7 @@ def get_credentials():
         if not content:
             continue
             
-        print(f"🔍 Checking {var_name}...")
+        print(f"Checking {var_name}...")
         
         # A. Check if it's a raw JSON string
         if content.strip().startswith('{'):
@@ -70,7 +70,7 @@ def get_credentials():
                     content, scopes=SCOPES
                 )
             except Exception as e:
-                print(f"   ❌ Error loading file from {var_name}: {e}")
+                print(f"   Error loading file from {var_name}: {e}")
                 
         # C. Try Base64 decode
         else:
@@ -84,11 +84,11 @@ def get_credentials():
                     creds_dict = json.loads(decoded)
                     return load_from_dict(creds_dict)
                 else:
-                    print("   ⚠️ Decoded content is not JSON (skipping)")
+                    print("   Decoded content is not JSON (skipping)")
             except Exception as e:
-                print(f"   ❌ Failed to process as Base64/Path/JSON: {e}")
+                print(f"   Failed to process as Base64/Path/JSON: {e}")
 
-    print("❌ No valid credentials found in files or environment variables!")
+    print("No valid credentials found in files or environment variables!")
     return None
 
 
@@ -104,11 +104,11 @@ def initialize_calendar():
         
         # Build the calendar service
         calendar_service = build('calendar', 'v3', credentials=credentials)
-        print("✅ Google Calendar service initialized successfully!")
+        print("Google Calendar service initialized successfully!")
         return calendar_service
         
     except Exception as e:
-        print(f"❌ Error initializing calendar service: {str(e)}")
+        print(f"Error initializing calendar service: {str(e)}")
         import traceback
         traceback.print_exc()
         return None
@@ -276,7 +276,7 @@ def create_calendar_event(name, date, time, title="Meeting", duration_hours=1):
             },
         }
         
-        print(f"📤 Sending event to Google Calendar...")
+        print(f"Sending event to Google Calendar...")
         
         # Insert the event
         created_event = calendar_service.events().insert(
@@ -287,7 +287,7 @@ def create_calendar_event(name, date, time, title="Meeting", duration_hours=1):
         event_link = created_event.get('htmlLink')
         event_id = created_event.get('id')
         
-        print(f"✅ Event created successfully!")
+        print(f"Event created successfully!")
         print(f"   Event ID: {event_id}")
         print(f"   Link: {event_link}")
         
@@ -300,7 +300,7 @@ def create_calendar_event(name, date, time, title="Meeting", duration_hours=1):
         
     except Exception as e:
         error_msg = f"Failed to create calendar event: {str(e)}"
-        print(f"❌ {error_msg}")
+        print(f" {error_msg}")
         import traceback
         traceback.print_exc()
         return {
