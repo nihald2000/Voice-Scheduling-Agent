@@ -1,6 +1,34 @@
+# Core Web Framework
 gradio>=4.44.0
 fastapi>=0.109.0
 uvicorn[standard]>=0.27.0
+
+# Speech-to-Text (Faster-Whisper)
+faster-whisper>=1.0.0
+# Note: Piper TTS requires manual installation or pip install piper-tts
+# For HuggingFace Spaces, Piper binary needs to be included
+
+# LLM (Claude API)
+anthropic>=0.40.0
+
+# Google Calendar Integration
 google-auth>=2.27.0
+google-auth-oauthlib>=1.2.0
+google-auth-httplib2>=0.2.0
 google-api-python-client>=2.116.0
+
+# Utilities
 python-multipart>=0.0.6
+python-dotenv>=1.0.0
+dateparser>=1.2.0
+pytz>=2024.1
+tzlocal>=5.0
+numpy>=1.24.0
+tqdm>=4.66.0
+
+# Audio Processing
+ffmpeg-python>=0.2.0
+# Note: System ffmpeg binary required for audio conversion
+
+# Logging and Monitoring
+loguru>=0.7.0
