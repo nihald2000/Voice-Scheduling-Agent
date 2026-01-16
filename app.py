@@ -8,15 +8,47 @@ import tempfile
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Tuple, Any
 import json
+import traceback
 
-from services.stt_service import STTService
-from services.tts_service import TTSService
-from services.llm_service import LLMService
-from services.calendar_service import CalendarService
-
-# Setup logging
+# Setup logging first
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+# Try to import services with error handling
+SERVICES_AVAILABLE = True
+IMPORT_ERRORS = []
+
+try:
+    from services.stt_service import STTService
+except Exception as e:
+    SERVICES_AVAILABLE = False
+    IMPORT_ERRORS.append(f"STT Service: {str(e)}")
+    logger.error(f"Failed to import STTService: {e}")
+    STTService = None
+
+try:
+    from services.tts_service import TTSService
+except Exception as e:
+    SERVICES_AVAILABLE = False
+    IMPORT_ERRORS.append(f"TTS Service: {str(e)}")
+    logger.error(f"Failed to import TTSService: {e}")
+    TTSService = None
+
+try:
+    from services.llm_service_openai import LLMService
+except Exception as e:
+    SERVICES_AVAILABLE = False
+    IMPORT_ERRORS.append(f"LLM Service: {str(e)}")
+    logger.error(f"Failed to import LLMService: {e}")
+    LLMService = None
+
+try:
+    from services.calendar_service import CalendarService
+except Exception as e:
+    SERVICES_AVAILABLE = False
+    IMPORT_ERRORS.append(f"Calendar Service: {str(e)}")
+    logger.error(f"Failed to import CalendarService: {e}")
+    CalendarService = None
 
 
 def save_audio_file(audio_data: np.ndarray, sample_rate: int) -> str:
@@ -48,21 +80,50 @@ class VoiceSchedulingAgent:
         self.stt_service = None
         self.tts_service = None
         self.llm_service = None
-        self.calendar_service = CalendarService()
+        self.calendar_service = None
         self.conversation_history = []
         self.is_initialized = False
         
-    async def initialize_services(self, model_choice: str = "claude-3-5-sonnet-20241022") -> str:
+        # Try to initialize calendar service immediately
+        if CalendarService is not None:
+            try:
+                self.calendar_service = CalendarService()
+            except Exception as e:
+                logger.error(f"Failed to initialize CalendarService: {e}")
+        
+    async def initialize_services(self, model_choice: str = "gpt-4-turbo") -> str:
         """Initialize all services asynchronously."""
         try:
-            if not self.is_initialized:
-                self.stt_service = STTService()
-                self.tts_service = TTSService()
-                self.llm_service = LLMService(model=model_choice)
-                self.is_initialized = True
+            if self.is_initialized:
+                return "✅ Services already initialized!"
+                
+            errors = []
+            
+            if STTService is not None:
+                try:
+                    self.stt_service = STTService()
+                except Exception as e:
+                    errors.append(f"STT: {str(e)}")
+                    
+            if TTSService is not None:
+                try:
+                    self.tts_service = TTSService()
+                except Exception as e:
+                    errors.append(f"TTS: {str(e)}")
+                    
+            if LLMService is not None:
+                try:
+                    self.llm_service = LLMService(model=model_choice)
+                except Exception as e:
+                    errors.append(f"LLM: {str(e)}")
+            
+            if errors:
+                return f"⚠️ Partial initialization. Errors:\n" + "\n".join(errors)
+            
+            self.is_initialized = True
             return "✅ Services initialized successfully!"
         except Exception as e:
-            return f"❌ Error initializing services: {str(e)}"
+            return f"❌ Error initializing services: {str(e)}\n{traceback.format_exc()}"
     
     async def process_voice_input(
         self,
@@ -483,7 +544,10 @@ custom_css = """
 def create_ui():
     """Create the Gradio UI."""
     
-    with gr.Blocks(css=custom_css, title="Voice Scheduling Agent") as demo:
+    with gr.Blocks(title="Voice Scheduling Agent") as demo:
+        # Inject custom CSS
+        gr.HTML(f"<style>{custom_css}</style>")
+        
         # Header
         gr.HTML("""
             <div class="main-header">
@@ -669,14 +733,14 @@ def create_ui():
                         gr.Markdown("#### 🤖 Model Selection")
                         model_choice = gr.Dropdown(
                             choices=[
-                                "claude-3-5-sonnet-20241022",
-                                "claude-3-opus-20240229",
-                                "claude-3-sonnet-20240229",
-                                "claude-3-haiku-20240307"
+                                "gpt-4-turbo",
+                                "gpt-4",
+                                "gpt-4o",
+                                "gpt-3.5-turbo"
                             ],
-                            value="claude-3-5-sonnet-20241022",
-                            label="Claude Model",
-                            info="Select the Claude model to use"
+                            value="gpt-4-turbo",
+                            label="OpenAI Model",
+                            info="Select the OpenAI model to use"
                         )
                         
                         init_btn = gr.Button(
@@ -696,7 +760,7 @@ def create_ui():
                         **Services:**
                         - 🎤 Speech-to-Text: Whisper
                         - 🔊 Text-to-Speech: Piper
-                        - 🤖 LLM: Claude (Anthropic)
+                        - 🤖 LLM: OpenAI GPT-4
                         - 📅 Calendar: Google Calendar API
                         
                         **Features:**
@@ -704,11 +768,11 @@ def create_ui():
                         - Natural language scheduling
                         - Calendar integration
                         - Conversation history
-                        - Multiple Claude models
+                        - Multiple GPT-4 models
                         
                         **Setup Instructions:**
                         1. Authenticate with Google Calendar
-                        2. Select your preferred Claude model
+                        2. Select your preferred OpenAI model
                         3. Initialize services
                         4. Start chatting!
                         """)
@@ -736,7 +800,7 @@ def create_ui():
         # Footer
         gr.HTML("""
             <div style="text-align: center; padding: 20px; color: #666;">
-                <p>Made with ❤️ using Gradio, Claude, Whisper, and Piper</p>
+                <p>Made with ❤️ using Gradio, OpenAI GPT-4, Whisper, and Piper</p>
             </div>
         """)
     
@@ -746,16 +810,28 @@ def create_ui():
 def main():
     """Main entry point."""
     # Check for required environment variables
-    if not os.getenv("ANTHROPIC_API_KEY"):
-        print("⚠️  Warning: ANTHROPIC_API_KEY not found in environment variables")
+    if not os.getenv("OPENAI_API_KEY"):
+        print("⚠️  Warning: OPENAI_API_KEY not found in environment variables")
         print("Please set it before using the LLM features.")
     
     # Create and launch the UI
-    demo = create_ui()
+    try:
+        demo = create_ui()
+    except Exception as e:
+        logger.error(f"Failed to create UI: {e}")
+        logger.error(traceback.format_exc())
+        # Create fallback UI
+        demo = create_fallback_ui(str(e))
     
     print("\n" + "="*50)
     print("🚀 Starting Voice Scheduling Agent")
     print("="*50)
+    
+    if not SERVICES_AVAILABLE:
+        print("\n⚠️  WARNING: Some services failed to import:")
+        for error in IMPORT_ERRORS:
+            print(f"  - {error}")
+    
     print("\nAccess the interface at: http://localhost:7860")
     print("\nPress Ctrl+C to stop the server\n")
     
@@ -766,6 +842,71 @@ def main():
         show_error=True,
         quiet=False
     )
+
+
+def create_fallback_ui(error_message: str):
+    """Create a simple fallback UI when main UI fails."""
+    with gr.Blocks(title="Voice Scheduling Agent - Setup Required") as demo:
+        gr.HTML("""
+            <div style="text-align: center; padding: 40px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 10px;">
+                <h1>🎙️ Voice Scheduling Agent</h1>
+                <p>Setup Required</p>
+            </div>
+        """)
+        
+        gr.Markdown(f"""
+        ## ⚠️ Setup Required
+        
+        The application encountered errors during initialization:
+        
+        ```
+        {error_message}
+        ```
+        
+        ### Import Errors:
+        """)
+        
+        if IMPORT_ERRORS:
+            for err in IMPORT_ERRORS:
+                gr.Markdown(f"- `{err}`")
+        
+        gr.Markdown("""
+        ### 🔧 Setup Steps:
+        
+        1. **Install Dependencies:**
+           ```bash
+           pip install -r requirements.txt
+           ```
+        
+        2. **Set Environment Variables:**
+           ```bash
+           export ANTHROPIC_API_KEY=your_api_key_here
+           export GOOGLE_CREDENTIALS_PATH=path/to/credentials.json
+           ```
+        
+        3. **Download Models:**
+           ```bash
+           python utils/download_models.py
+           ```
+        
+        4. **Restart the Application:**
+           ```bash
+           python app.py
+           ```
+        
+        ### 📚 Documentation:
+        - Check `README.md` for full setup instructions
+        - See `DEVELOPMENT.md` for development guidelines
+        
+        ### 🆘 Need Help?
+        Make sure all required files are present:
+        - `services/stt_service.py`
+        - `services/tts_service.py`
+        - `services/llm_service.py`
+        - `services/calendar_service.py`
+        """)
+        
+    return demo
 
 
 if __name__ == "__main__":
