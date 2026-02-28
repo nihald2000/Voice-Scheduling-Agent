@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Scheduling Agent</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗓️</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body>
+    <!-- ═══════════════ Top Bar ═══════════════ -->
+    <header class="top-bar">
+        <div class="top-bar-left">
+            <div class="logo">
+                <span class="logo-icon">🗓️</span>
+                <span class="logo-text">Voice Scheduling Agent</span>
+            </div>
+        </div>
+        <div class="top-bar-center">
+            <div class="connection-status" id="connectionStatus">
+                <span class="status-dot"></span>
+                <span class="status-text">Connecting...</span>
+            </div>
+        </div>
+        <div class="top-bar-right">
+            <span class="model-badge" id="modelBadge">GPT-4o</span>
+            <button class="icon-btn" id="settingsBtn" title="Settings">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- ═══════════════ Main Layout ═══════════════ -->
+    <main class="main-layout">
+
+        <!-- ── Left Panel: Voice & Tools ── -->
+        <aside class="panel panel-left" id="panelLeft">
+            <div class="panel-header">
+                <h3>🎙️ Voice Control</h3>
+            </div>
+
+            <!-- Voice Orb -->
+            <div class="voice-section">
+                <div class="voice-orb-container">
+                    <div class="voice-orb" id="voiceOrb">
+                        <div class="orb-ring"></div>
+                        <div class="orb-ring orb-ring-2"></div>
+                        <div class="orb-core">
+                            <svg id="micIcon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                                <line x1="12" y1="19" x2="12" y2="23"/>
+                                <line x1="8" y1="23" x2="16" y2="23"/>
+                            </svg>
+                            <svg id="stopIcon" class="hidden" width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+                                <rect x="6" y="6" width="12" height="12" rx="2"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="voice-label" id="voiceLabel">Click to speak</div>
+                </div>
+
+                <!-- Waveform -->
+                <canvas id="waveformCanvas" class="waveform-canvas" width="260" height="60"></canvas>
+
+                <!-- Transcript -->
+                <div class="transcript-box" id="transcriptBox">
+                    <span class="transcript-placeholder">Your speech will appear here...</span>
+                </div>
+            </div>
+
+            <!-- Agent Tools -->
+            <div class="tools-section">
+                <div class="panel-header">
+                    <h3>🛠️ Available Tools</h3>
+                </div>
+                <div class="tools-list" id="toolsList">
+                    <div class="tool-skeleton"></div>
+                    <div class="tool-skeleton"></div>
+                    <div class="tool-skeleton"></div>
+                </div>
+            </div>
+
+            <!-- Agent Reasoning -->
+            <div class="reasoning-section">
+                <div class="panel-header">
+                    <h3>🧠 Agent Thinking</h3>
+                    <button class="icon-btn small" id="clearReasoning" title="Clear">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+                    </button>
+                </div>
+                <div class="reasoning-log" id="reasoningLog">
+                    <div class="reasoning-empty">Agent reasoning will appear here during processing...</div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ── Center Panel: Chat ── -->
+        <section class="panel panel-center" id="panelCenter">
+            <!-- Chat Messages -->
+            <div class="chat-messages" id="chatMessages">
+                <div class="welcome-message">
+                    <div class="welcome-icon">🗓️</div>
+                    <h2>Voice Scheduling Agent</h2>
+                    <p>Your AI-powered scheduling assistant with autonomous reasoning. Type a message or click the mic to speak.</p>
+                    <div class="quick-actions">
+                        <button class="quick-action-btn" data-message="What's on my schedule today?">📅 Today's Schedule</button>
+                        <button class="quick-action-btn" data-message="Schedule a team meeting tomorrow at 2pm for 1 hour">📝 Schedule Meeting</button>
+                        <button class="quick-action-btn" data-message="Find free slots this week for a 30-minute call">🔍 Find Free Slots</button>
+                        <button class="quick-action-btn" data-message="Set a reminder for project deadline on Friday at 5pm">⏰ Set Reminder</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Input -->
+            <div class="chat-input-area">
+                <div class="chat-input-container">
+                    <textarea id="chatInput" class="chat-input" placeholder="Type your message..." rows="1"></textarea>
+                    <button class="send-btn" id="sendBtn" title="Send message">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13"/>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="chat-input-footer">
+                    <span class="typing-indicator hidden" id="typingIndicator">
+                        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+                        Agent is thinking...
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── Right Panel: Calendar ── -->
+        <aside class="panel panel-right" id="panelRight">
+            <div class="panel-header">
+                <h3>📅 Calendar</h3>
+                <button class="icon-btn small" id="refreshCalendar" title="Refresh">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                </button>
+            </div>
+
+            <!-- Mini Calendar -->
+            <div class="mini-calendar" id="miniCalendar">
+                <div class="cal-nav">
+                    <button class="icon-btn small" id="calPrev">‹</button>
+                    <span class="cal-month" id="calMonth">March 2025</span>
+                    <button class="icon-btn small" id="calNext">›</button>
+                </div>
+                <div class="cal-grid">
+                    <div class="cal-day-header">Su</div>
+                    <div class="cal-day-header">Mo</div>
+                    <div class="cal-day-header">Tu</div>
+                    <div class="cal-day-header">We</div>
+                    <div class="cal-day-header">Th</div>
+                    <div class="cal-day-header">Fr</div>
+                    <div class="cal-day-header">Sa</div>
+                    <!-- Days filled by JS -->
+                </div>
+            </div>
+
+            <!-- Events List -->
+            <div class="events-section">
+                <div class="panel-header">
+                    <h3>📋 Upcoming Events</h3>
+                </div>
+                <div class="events-list" id="eventsList">
+                    <div class="events-loading">Loading events...</div>
+                </div>
+            </div>
+
+            <!-- Agent Memory -->
+            <div class="memory-section">
+                <div class="panel-header">
+                    <h3>💾 Agent Memory</h3>
+                </div>
+                <div class="memory-stats" id="memoryStats">
+                    <div class="stat">
+                        <span class="stat-value" id="memConvCount">0</span>
+                        <span class="stat-label">Conversations</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-value" id="memLtCount">0</span>
+                        <span class="stat-label">Long-term</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-value" id="memToolCount">0</span>
+                        <span class="stat-label">Tools</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- ═══════════════ Mobile Nav ═══════════════ -->
+    <nav class="mobile-nav">
+        <button class="mobile-nav-btn active" data-panel="panelLeft">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+            <span>Voice</span>
+        </button>
+        <button class="mobile-nav-btn" data-panel="panelCenter">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+            <span>Chat</span>
+        </button>
+        <button class="mobile-nav-btn" data-panel="panelRight">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>Calendar</span>
+        </button>
+    </nav>
+
+    <!-- ═══════════════ Toast Container ═══════════════ -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- ═══════════════ Scripts ═══════════════ -->
+    <script src="/static/js/ws-manager.js"></script>
+    <script src="/static/js/voice-capture.js"></script>
+    <script src="/static/js/chat-ui.js"></script>
+    <script src="/static/js/calendar-ui.js"></script>
+    <script src="/static/js/agent-status.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

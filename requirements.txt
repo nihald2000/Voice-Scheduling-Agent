@@ -1,12 +1,10 @@
 # Core Web Framework
-gradio>=4.44.0
 fastapi>=0.109.0
 uvicorn[standard]>=0.27.0
+websockets>=12.0
 
 # Speech-to-Text (Faster-Whisper)
 faster-whisper>=1.0.0
-# Note: Piper TTS requires manual installation or pip install piper-tts
-# For HuggingFace Spaces, Piper binary needs to be included
 
 # LLM (OpenAI API)
 openai>=1.0.0
@@ -28,7 +26,3 @@ tqdm>=4.66.0
 
 # Audio Processing
 ffmpeg-python>=0.2.0
-# Note: System ffmpeg binary required for audio conversion
-
-# Logging and Monitoring
-loguru>=0.7.0

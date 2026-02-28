@@ -51,3 +51,11 @@ Thumbs.db
 # Logs
 *.log
 logs/
+
+# App data and output
+output/
+data/
+models/whisper/
+models/piper/*.onnx
+models/piper/*.json
+token.pickle
