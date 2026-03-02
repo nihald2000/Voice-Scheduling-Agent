@@ -1,0 +1,52 @@
+[
+  {
+    "id": "dp_001",
+    "natural_language": "tomorrow at 2pm",
+    "expected_date_contains": "14:00",
+    "tolerance_minutes": 5
+  },
+  {
+    "id": "dp_002",
+    "natural_language": "next Monday at 9:30am",
+    "expected_date_contains": "09:30",
+    "tolerance_minutes": 5
+  },
+  {
+    "id": "dp_003",
+    "natural_language": "Friday afternoon at 3",
+    "expected_date_contains": "15:00",
+    "tolerance_minutes": 30
+  },
+  {
+    "id": "dp_004",
+    "natural_language": "in two hours",
+    "expected_date_contains": null,
+    "tolerance_minutes": 10,
+    "notes": "Relative time — hard to ground-truth, just check parseable"
+  },
+  {
+    "id": "dp_005",
+    "natural_language": "January 15th 2025 at noon",
+    "expected_iso": "2025-01-15T12:00:00",
+    "tolerance_minutes": 5
+  },
+  {
+    "id": "dp_006",
+    "natural_language": "the day after tomorrow at 4:45pm",
+    "expected_date_contains": "16:45",
+    "tolerance_minutes": 5
+  },
+  {
+    "id": "dp_007",
+    "natural_language": "next Wednesday morning",
+    "expected_date_contains": null,
+    "tolerance_minutes": 120,
+    "notes": "Ambiguous time — morning could be 8-12, so wide tolerance"
+  },
+  {
+    "id": "dp_008",
+    "natural_language": "6:30 PM on March 20",
+    "expected_date_contains": "18:30",
+    "tolerance_minutes": 5
+  }
+]

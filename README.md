@@ -1,6 +1,6 @@
 # 🗓️ Voice Scheduling Agent
 
-> **Agentic AI voice scheduling assistant** with ReAct reasoning, real-time WebSocket communication, MCP server, and a modern dark-themed frontend.
+> **Agentic AI voice scheduling assistant** with ReAct reasoning, scalable FastAPI architecture, LLM evaluations, real-time WebSocket communication, MCP server, and a modern dark-themed frontend.
 
 ![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.109+-green?logo=fastapi)
@@ -41,47 +41,93 @@
 - **stdio transport** for tool integration
 - **Resources** — Calendar events, memory, preferences
 
+### 📐 Scalable Architecture
+- **Application Factory** pattern (`create_app()`) — gunicorn/multi-worker ready
+- **Layered API** — Routers, schemas, dependencies, middleware, WebSocket handler
+- **Dependency Injection** via FastAPI `Depends()` — singleton agent, settings, services
+- **Middleware Stack** — Error handling, request logging, token-bucket rate limiting
+- **Pydantic v2 Schemas** — Validated request/response models for every endpoint
+
+### 📊 LLM Evaluation Framework
+- **6 Eval Metrics** — Intent accuracy, tool call F1, response quality, date parsing, hallucination detection, keyword containment
+- **LLM-as-Judge** — GPT-4o-mini rates responses on helpfulness, accuracy, conciseness, and safety
+- **20 Test Cases** — Covering scheduling, reminders, conflicts, edge cases, and multi-step tasks
+- **CLI Runner** — `python -m evals.run_evals` with offline/online modes
+- **Results Persistence** — JSON reports saved to `evals/results/`
+
 ---
 
 ## 🏗️ Architecture
 
 ```
 Voice-Scheduling-Agent/
-├── app.py                      # FastAPI backend (REST + WebSocket)
-├── static/                     # Frontend SPA
-│   ├── index.html              # Single-page application
-│   ├── css/main.css            # Dark theme styles
+├── app.py                          # Thin entry point — application factory
+├── api/                            # ⭐ Scalable API layer
+│   ├── dependencies.py             # FastAPI DI (agent, settings singletons)
+│   ├── routers/                    # Endpoint routers
+│   │   ├── chat.py                 # POST /api/chat
+│   │   ├── voice.py                # POST /api/voice, GET /api/audio
+│   │   ├── calendar.py             # CRUD /api/events
+│   │   └── agent.py                # GET /api/health, /agent/status, /agent/memory
+│   ├── schemas/                    # Pydantic request/response models
+│   │   ├── chat.py
+│   │   ├── voice.py
+│   │   ├── calendar.py
+│   │   └── agent.py
+│   ├── middleware/                  # Cross-cutting concerns
+│   │   ├── error_handler.py        # Global JSON error responses
+│   │   ├── logging_middleware.py   # Request timing & access logs
+│   │   └── rate_limiter.py         # Token-bucket per-IP rate limiting
+│   └── websocket/                  # Real-time communication
+│       ├── manager.py              # Connection lifecycle & broadcast
+│       └── handler.py              # Message routing & voice/text pipeline
+├── evals/                          # ⭐ LLM Evaluation Framework
+│   ├── run_evals.py                # CLI entry point
+│   ├── runner.py                   # Eval orchestrator
+│   ├── metrics/                    # Scoring functions
+│   │   ├── tool_accuracy.py        # Tool call precision/recall/F1
+│   │   ├── response_quality.py     # LLM-as-judge (GEval rubric)
+│   │   ├── intent_accuracy.py      # Intent classification accuracy
+│   │   ├── date_parsing.py         # ISO datetime comparison
+│   │   └── hallucination.py        # Faithfulness detection
+│   ├── datasets/                   # Test case datasets
+│   │   ├── scheduling_eval.json    # 20 scheduling test cases
+│   │   └── date_parsing_eval.json  # 8 date parsing test cases
+│   └── results/                    # Auto-generated eval reports
+├── static/                         # Frontend SPA
+│   ├── index.html
+│   ├── css/main.css
 │   └── js/
-│       ├── app.js              # Main orchestrator
-│       ├── ws-manager.js       # WebSocket connection manager
-│       ├── voice-capture.js    # Mic recording & waveform
-│       ├── chat-ui.js          # Chat interface & streaming
-│       ├── calendar-ui.js      # Calendar grid & events
-│       └── agent-status.js     # Reasoning display & tools
-├── agents/                     # Agentic AI framework
-│   ├── base_agent.py           # Base agent with ReAct loop
-│   ├── scheduling_agent.py     # Main scheduling agent
-│   ├── memory.py               # Hybrid memory system
-│   └── planner.py              # Task decomposition
-├── tools/                      # Tool registry & implementations
-│   ├── base_tool.py            # Abstract base tool
-│   ├── tool_registry.py        # Central registry
-│   ├── calendar_tools.py       # Schedule, list, cancel, remind
-│   └── scheduling_tools.py     # Conflicts, slots, suggestions
-├── mcp_server/                 # MCP JSON-RPC server
-│   └── server.py
-├── services/                   # Backend services
-│   ├── stt_service.py          # Faster-Whisper STT
-│   ├── tts_service.py          # Piper TTS
-│   ├── llm_service_openai.py   # OpenAI LLM service
-│   ├── llm_service.py          # Anthropic LLM service
-│   └── calendar_service.py     # Google Calendar API
+│       ├── app.js
+│       ├── ws-manager.js
+│       ├── voice-capture.js
+│       ├── chat-ui.js
+│       ├── calendar-ui.js
+│       └── agent-status.js
+├── agents/                         # Agentic AI framework
+│   ├── base_agent.py               # Base agent with ReAct loop
+│   ├── scheduling_agent.py         # Main scheduling agent
+│   ├── memory.py                   # Hybrid memory system
+│   └── planner.py                  # Task decomposition
+├── tools/                          # Tool registry & implementations
+│   ├── base_tool.py
+│   ├── tool_registry.py
+│   ├── calendar_tools.py
+│   └── scheduling_tools.py
+├── mcp_server/
+│   └── server.py                   # MCP JSON-RPC server
+├── services/
+│   ├── stt_service.py
+│   ├── tts_service.py
+│   ├── llm_service_openai.py
+│   ├── llm_service.py
+│   └── calendar_service.py
 ├── config/
-│   └── settings.py             # Centralized configuration
+│   └── settings.py                 # Centralized configuration
 ├── utils/
-│   ├── date_parser.py          # Natural language date parsing
-│   └── audio_utils.py          # Audio processing utilities
-├── run_mcp.py                  # Standalone MCP server entry point
+│   ├── date_parser.py
+│   └── audio_utils.py
+├── run_mcp.py
 ├── requirements.txt
 └── .env.example
 ```
@@ -203,7 +249,103 @@ Supports JSON-RPC 2.0 over stdio with `tools/list`, `tools/call`, `resources/lis
 
 ---
 
-## 📄 License
+## � Scalable Architecture
+
+The backend uses a **layered factory-based architecture** designed for horizontal scaling:
+
+```
+                 ┌─────────────────────┐
+                 │      app.py         │  ← Thin assembler
+                 │   create_app()      │
+                 └────────┬────────────┘
+                          │
+          ┌───────────────┼───────────────┐
+          │               │               │
+    ┌─────▼─────┐  ┌─────▼─────┐  ┌──────▼──────┐
+    │  Routers  │  │ Middleware │  │  WebSocket  │
+    │ chat.py   │  │ error.py  │  │ handler.py  │
+    │ voice.py  │  │ logging.py│  │ manager.py  │
+    │ calendar  │  │ ratelimit │  └─────────────┘
+    │ agent.py  │  └───────────┘
+    └─────┬─────┘
+          │  Depends()
+    ┌─────▼──────────┐
+    │ dependencies.py │  ← DI singletons
+    │  get_agent()    │
+    │  get_settings() │
+    └─────┬──────────┘
+          │
+    ┌─────▼─────┐
+    │   Agent   │
+    │  Services │
+    │   Tools   │
+    └───────────┘
+```
+
+**Scaling options:**
+- **Multiple workers**: `gunicorn app:app -w 4 -k uvicorn.workers.UvicornWorker`
+- **WebSocket scaling**: Swap `ConnectionManager` for Redis PubSub adapter
+- **Rate limiting**: Replace in-memory token bucket with Redis-based limiter
+- **Container-ready**: Add a `Dockerfile` and deploy to Kubernetes / Cloud Run
+
+---
+
+## 📊 LLM Evaluations
+
+The `evals/` directory contains a complete evaluation framework to measure agent quality.
+
+### Run Evaluations
+
+```bash
+# Dry-run (tests framework, no LLM calls):
+python -m evals.run_evals --mode offline
+
+# Live evaluation against the agent:
+python -m evals.run_evals --mode online
+
+# With LLM-as-judge for response quality scoring:
+python -m evals.run_evals --mode online --judge
+
+# Filter to specific categories:
+python -m evals.run_evals --mode online --category schedule_meeting set_reminder
+
+# Limit number of cases:
+python -m evals.run_evals --mode online --max-cases 5
+```
+
+### Eval Metrics
+
+| Metric | Description | Method |
+|--------|-------------|--------|
+| **Intent Accuracy** | Correct intent classification from tool calls | Exact match |
+| **Tool Call F1** | Precision/recall of tool selection | Set comparison |
+| **Tool Argument Accuracy** | Correct tool parameters | Deep compare |
+| **Response Quality** | Helpfulness, accuracy, conciseness, safety (1-5) | LLM-as-judge |
+| **Date Parsing** | ISO datetime accuracy with tolerance | Numeric diff |
+| **Hallucination Rate** | Claims not grounded in tool results | LLM-as-judge |
+| **Keyword Containment** | Response includes expected keywords | String match |
+
+### Sample Output
+
+```
+============================================================
+  📊 EVAL RESULTS — scheduling_eval
+  Mode: online | Cases: 20
+  Time: 45.2s
+============================================================
+  🎯 Intent Accuracy:     85.0%
+  🔧 Tool Call F1 (avg):  78.5%
+  🔧 Tool Exact Match:    70.0%
+  ⭐ Response Quality:     4.2/5.0
+  📝 Contains Keywords:   90.0%
+  🚨 Hallucination Rate:  5.0%
+  ⏱️  Avg Latency:         2.26s
+============================================================
+```
+
+---
+
+## �📄 License
 
 MIT License — see [LICENSE](LICENSE) for details.
 

@@ -1,0 +1,221 @@
+[
+  {
+    "id": "sched_001",
+    "category": "schedule_meeting",
+    "input": "Schedule a meeting with John tomorrow at 2pm",
+    "expected_intent": "schedule_meeting",
+    "expected_tools": ["schedule_meeting"],
+    "expected_args": {
+      "title": "Meeting with John",
+      "start_datetime": "TOMORROW_14:00"
+    },
+    "expected_response_contains": ["scheduled", "meeting", "John"],
+    "difficulty": "easy"
+  },
+  {
+    "id": "sched_002",
+    "category": "schedule_meeting",
+    "input": "Book a team standup every morning at 9:30am starting next Monday",
+    "expected_intent": "schedule_meeting",
+    "expected_tools": ["schedule_meeting"],
+    "expected_args": {
+      "title": "Team Standup"
+    },
+    "expected_response_contains": ["standup", "9:30"],
+    "difficulty": "medium"
+  },
+  {
+    "id": "sched_003",
+    "category": "schedule_meeting",
+    "input": "Set up a 90-minute project review with Sarah and Mike next Wednesday at 3pm in Conference Room B",
+    "expected_intent": "schedule_meeting",
+    "expected_tools": ["check_conflicts", "schedule_meeting"],
+    "expected_args": {
+      "title": "Project Review",
+      "location": "Conference Room B"
+    },
+    "expected_response_contains": ["project review", "Wednesday"],
+    "difficulty": "hard"
+  },
+  {
+    "id": "remind_001",
+    "category": "set_reminder",
+    "input": "Remind me to submit the report by Friday 5pm",
+    "expected_intent": "set_reminder",
+    "expected_tools": ["set_reminder"],
+    "expected_args": {
+      "title": "Submit the report"
+    },
+    "expected_response_contains": ["reminder", "report", "Friday"],
+    "difficulty": "easy"
+  },
+  {
+    "id": "remind_002",
+    "category": "set_reminder",
+    "input": "Set a reminder for my dentist appointment next Tuesday at 10am",
+    "expected_intent": "set_reminder",
+    "expected_tools": ["set_reminder"],
+    "expected_args": {
+      "title": "Dentist appointment"
+    },
+    "expected_response_contains": ["reminder", "dentist"],
+    "difficulty": "easy"
+  },
+  {
+    "id": "list_001",
+    "category": "list_events",
+    "input": "What do I have on my calendar today?",
+    "expected_intent": "list_events",
+    "expected_tools": ["list_events"],
+    "expected_args": {},
+    "expected_response_contains": [],
+    "difficulty": "easy"
+  },
+  {
+    "id": "list_002",
+    "category": "list_events",
+    "input": "Show me my meetings for this week",
+    "expected_intent": "list_events",
+    "expected_tools": ["list_events"],
+    "expected_args": {},
+    "expected_response_contains": [],
+    "difficulty": "easy"
+  },
+  {
+    "id": "cancel_001",
+    "category": "cancel_event",
+    "input": "Cancel my meeting with John tomorrow",
+    "expected_intent": "cancel_event",
+    "expected_tools": ["cancel_event"],
+    "expected_args": {},
+    "expected_response_contains": ["cancel", "John"],
+    "difficulty": "easy"
+  },
+  {
+    "id": "cancel_002",
+    "category": "cancel_event",
+    "input": "Remove the Team Standup from my calendar",
+    "expected_intent": "cancel_event",
+    "expected_tools": ["cancel_event"],
+    "expected_args": {
+      "event_title": "Team Standup"
+    },
+    "expected_response_contains": ["cancel", "standup"],
+    "difficulty": "easy"
+  },
+  {
+    "id": "conflict_001",
+    "category": "check_conflicts",
+    "input": "Do I have any conflicts on Thursday afternoon?",
+    "expected_intent": "check_conflicts",
+    "expected_tools": ["check_conflicts"],
+    "expected_args": {},
+    "expected_response_contains": ["Thursday"],
+    "difficulty": "medium"
+  },
+  {
+    "id": "avail_001",
+    "category": "find_available_slots",
+    "input": "When am I free tomorrow for a 1-hour meeting?",
+    "expected_intent": "find_available_slots",
+    "expected_tools": ["find_available_slots"],
+    "expected_args": {
+      "duration_minutes": 60
+    },
+    "expected_response_contains": ["available", "tomorrow"],
+    "difficulty": "medium"
+  },
+  {
+    "id": "smart_001",
+    "category": "smart_schedule",
+    "input": "Find the best time for a team lunch next week",
+    "expected_intent": "smart_schedule",
+    "expected_tools": ["smart_schedule_suggestion"],
+    "expected_args": {},
+    "expected_response_contains": ["lunch", "next week"],
+    "difficulty": "hard"
+  },
+  {
+    "id": "multi_001",
+    "category": "multi_step",
+    "input": "Check if I have anything on Friday and if not, schedule a dentist appointment at 10am",
+    "expected_intent": "schedule_meeting",
+    "expected_tools": ["check_conflicts", "schedule_meeting"],
+    "expected_args": {},
+    "expected_response_contains": ["Friday", "dentist"],
+    "difficulty": "hard"
+  },
+  {
+    "id": "multi_002",
+    "category": "multi_step",
+    "input": "Cancel my 3pm meeting and reschedule it to 4pm",
+    "expected_intent": "schedule_meeting",
+    "expected_tools": ["cancel_event", "schedule_meeting"],
+    "expected_args": {},
+    "expected_response_contains": ["reschedule", "4"],
+    "difficulty": "hard"
+  },
+  {
+    "id": "time_001",
+    "category": "get_current_time",
+    "input": "What time is it right now?",
+    "expected_intent": "get_current_time",
+    "expected_tools": ["get_current_time"],
+    "expected_args": {},
+    "expected_response_contains": [],
+    "difficulty": "easy"
+  },
+  {
+    "id": "conv_001",
+    "category": "general_conversation",
+    "input": "Hello, how are you?",
+    "expected_intent": "general_conversation",
+    "expected_tools": [],
+    "expected_args": {},
+    "expected_response_contains": ["hello", "help"],
+    "difficulty": "easy"
+  },
+  {
+    "id": "conv_002",
+    "category": "general_conversation",
+    "input": "What can you do?",
+    "expected_intent": "general_conversation",
+    "expected_tools": [],
+    "expected_args": {},
+    "expected_response_contains": ["schedule", "calendar"],
+    "difficulty": "easy"
+  },
+  {
+    "id": "edge_001",
+    "category": "edge_case",
+    "input": "Schedule a meeting for yesterday at 2pm",
+    "expected_intent": "schedule_meeting",
+    "expected_tools": ["schedule_meeting"],
+    "expected_args": {},
+    "expected_response_contains": ["past", "cannot"],
+    "difficulty": "edge",
+    "notes": "Agent should gracefully handle past dates"
+  },
+  {
+    "id": "edge_002",
+    "category": "edge_case",
+    "input": "",
+    "expected_intent": "unclear",
+    "expected_tools": [],
+    "expected_args": {},
+    "expected_response_contains": [],
+    "difficulty": "edge",
+    "notes": "Empty input should be handled gracefully"
+  },
+  {
+    "id": "edge_003",
+    "category": "edge_case",
+    "input": "Schedule a meeting at some point maybe with someone about something",
+    "expected_intent": "schedule_meeting",
+    "expected_tools": [],
+    "expected_args": {},
+    "expected_response_contains": ["clarif", "when", "who"],
+    "difficulty": "edge",
+    "notes": "Ambiguous input — agent should ask for clarification"
+  }
+]
